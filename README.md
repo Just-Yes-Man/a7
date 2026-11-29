@@ -32,8 +32,10 @@ La API principal es `ProbeCalculator.analyze(double[] x, double[] y, double esti
 
 ## Jenkins
 
-El `Jenkinsfile` usa el agente disponible, ejecuta `mvn -B -ntp clean verify` y publica los resultados de JUnit y los artefactos del build y del informe JaCoCo. El build falla si JaCoCo detecta menos del 100% de cobertura en líneas o ramas.
+El `Jenkinsfile` define tres etapas siguiendo el pipeline de referencia:
 
-El agente Maven del Jenkins Docker actual tiene JDK 21 y Maven instalados. Para usarlo, crea un job de tipo **Pipeline**, conecta el repositorio Git que contiene este proyecto y selecciona `Jenkinsfile` como definición de Pipeline. Jenkins debe poder acceder al repositorio desde el contenedor. Al terminar el build, abre **Artifacts** para consultar `site/jacoco/index.html` y descargar el JAR.
+- **Build:** `mvn -B -ntp -DskipTests clean package`.
+- **Test:** `mvn -B -ntp verify`, publica los resultados JUnit y falla si JaCoCo detecta menos del 100% en líneas o ramas.
+- **Deliver:** ejecuta la aplicación y sus cuatro escenarios con Maven Exec.
 
-Esta carpeta todavía no está conectada a un repositorio Git. Jenkins no puede hacer checkout de ella desde su contenedor mientras no esté publicada en un repositorio accesible o se configure un montaje compartido.
+El job `psp-program-7` de Jenkins está conectado a este repositorio y ejecuta el `Jenkinsfile` desde `master`. Los artefactos incluyen el JAR y el informe HTML en `target/site/jacoco/index.html`.
