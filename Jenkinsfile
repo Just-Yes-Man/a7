@@ -1,43 +1,25 @@
-pipeline {
-    agent any
-
-    options {
-        timestamps()
-        disableConcurrentBuilds()
-        skipStagesAfterUnstable()
-    }
-
-    stages {
+node {
+    try {
         stage('Build') {
-            steps {
-                sh 'mvn -B -ntp -DskipTests clean package'
-            }
+            checkout scm
+            sh 'mvn -B -ntp -DskipTests clean package'
         }
 
         stage('Test') {
-            steps {
+            try {
                 sh 'mvn -B -ntp verify'
-            }
-            post {
-                always {
-                    junit testResults: 'target/surefire-reports/TEST-*.xml',
-                            allowEmptyResults: true
-                }
+            } finally {
+                junit testResults: 'target/surefire-reports/TEST-*.xml',
+                        allowEmptyResults: true
             }
         }
 
         stage('Deliver') {
-            steps {
-                sh 'mvn -B -ntp exec:java -Dexec.mainClass=com.example.psp.Main'
-            }
+            sh 'mvn -B -ntp exec:java -Dexec.mainClass=com.example.psp.Main'
         }
-    }
-
-    post {
-        always {
-            archiveArtifacts artifacts: 'target/site/jacoco/**, target/*.jar',
-                    allowEmptyArchive: true,
-                    fingerprint: true
-        }
+    } finally {
+        archiveArtifacts artifacts: 'target/site/jacoco/**, target/*.jar',
+                allowEmptyArchive: true,
+                fingerprint: true
     }
 }

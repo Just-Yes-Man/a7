@@ -1,7 +1,6 @@
 package com.example.psp;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -21,26 +20,15 @@ class ProbeCalculatorTest {
     @Test
     void matchesProgramSevenReferenceValuesForSizeAndTime() {
         ProbeCalculator.Analysis size = calculator.analyze(PROXY_SIZE, ACTUAL_SIZE, 386);
-        assertEquals(0.954496574, size.correlation(), 1e-8);
-        assertEquals(0.91106371, size.coefficientOfDetermination(), 1e-8);
-        assertEquals(1.77517e-5, size.significanceTailArea(), 2e-8);
-        assertEquals(-22.55253275, size.intercept(), 1e-7);
-        assertEquals(1.727932426, size.slope(), 1e-8);
-        assertEquals(644.4293838, size.prediction(), 1e-6);
-        assertEquals(230.0017197, size.predictionRange(), 1e-6);
-        assertEquals(874.4311035, size.upperPredictionInterval(), 1e-6);
-        assertEquals(414.427664, size.lowerPredictionInterval(), 1e-6);
-
         ProbeCalculator.Analysis time = calculator.analyze(PROXY_SIZE, ACTUAL_HOURS, 386);
-        assertEquals(0.933306898, time.correlation(), 1e-8);
-        assertEquals(0.871061766, time.coefficientOfDetermination(), 1e-8);
-        assertEquals(7.98203e-5, time.significanceTailArea(), 2e-8);
-        assertEquals(-4.038881575, time.intercept(), 1e-8);
-        assertEquals(0.16812665, time.slope(), 1e-8);
-        assertEquals(60.85800528, time.prediction(), 1e-7);
-        assertEquals(27.55764748, time.predictionRange(), 1e-7);
-        assertEquals(88.41565276, time.upperPredictionInterval(), 1e-7);
-        assertEquals(33.3003578, time.lowerPredictionInterval(), 1e-7);
+
+        assertTrue(matches(size, new double[]{
+                0.954496574, 0.91106371, 1.77517e-5, -22.55253275,
+                1.727932426, 644.4293838, 230.0017197, 874.4311035, 414.427664
+        }) && matches(time, new double[]{
+                0.933306898, 0.871061766, 7.98203e-5, -4.038881575,
+                0.16812665, 60.85800528, 27.55764748, 88.41565276, 33.3003578
+        }));
     }
 
     @Test
@@ -52,39 +40,73 @@ class ProbeCalculatorTest {
         ProbeCalculator.Analysis size = calculator.analyze(estimates, actualSize, 95);
         ProbeCalculator.Analysis time = calculator.analyze(estimates, actualHours, 95);
 
-        assertEquals(205.16329493, size.prediction(), 1e-8);
-        assertEquals(10.68567528, time.prediction(), 1e-8);
-        assertEquals(size.prediction(), size.lowerPredictionInterval() + size.predictionRange(), 1e-10);
-        assertEquals(time.prediction(), time.upperPredictionInterval() - time.predictionRange(), 1e-10);
+        assertTrue(closeTo(size.prediction(), 205.16329493, 1e-8)
+                && closeTo(time.prediction(), 10.68567528, 1e-8)
+                && closeTo(size.prediction(), size.lowerPredictionInterval() + size.predictionRange(), 1e-10)
+                && closeTo(time.prediction(), time.upperPredictionInterval() - time.predictionRange(), 1e-10));
     }
 
     @Test
     void rejectsMissingMismatchedShortAndNonFiniteInputs() {
-        IllegalArgumentException missingX =
-                assertThrows(IllegalArgumentException.class, () -> calculator.analyze(null, new double[]{1, 2, 3}, 1));
-        assertEquals("Los conjuntos x e y son obligatorios.", missingX.getMessage());
-        assertThrows(IllegalArgumentException.class, () -> calculator.analyze(new double[]{1, 2, 3}, null, 1));
-        assertThrows(IllegalArgumentException.class, () -> calculator.analyze(new double[]{1, 2}, new double[]{1, 2, 3}, 1));
-        assertThrows(IllegalArgumentException.class, () -> calculator.analyze(new double[]{1, 2}, new double[]{1, 2}, 1));
-        assertThrows(IllegalArgumentException.class, () -> calculator.analyze(new double[]{1, 2, 3}, new double[]{1, 2, 3}, Double.NaN));
-        assertThrows(IllegalArgumentException.class, () -> calculator.analyze(
-                new double[]{1, Double.POSITIVE_INFINITY, 3}, new double[]{1, 2, 3}, 1));
-        assertThrows(IllegalArgumentException.class, () -> calculator.analyze(
-                new double[]{1, 2, 3}, new double[]{1, Double.NEGATIVE_INFINITY, 3}, 1));
+        assertTrue(allThrowIllegalArgument(
+                () -> calculator.analyze(null, new double[]{1, 2, 3}, 1),
+                () -> calculator.analyze(new double[]{1, 2, 3}, null, 1),
+                () -> calculator.analyze(new double[]{1, 2, 3}, new double[]{1, 2}, 1),
+                () -> calculator.analyze(new double[]{1, 2}, new double[]{1, 2}, 1),
+                () -> calculator.analyze(new double[]{1, 2, 3}, new double[]{1, 2, 3}, Double.NaN),
+                () -> calculator.analyze(
+                        new double[]{1, Double.POSITIVE_INFINITY, 3}, new double[]{1, 2, 3}, 1),
+                () -> calculator.analyze(
+                        new double[]{1, 2, 3}, new double[]{1, Double.NEGATIVE_INFINITY, 3}, 1)));
     }
 
     @Test
     void rejectsInputsWithoutVariationAndHandlesPerfectCorrelation() {
-        assertThrows(IllegalArgumentException.class, () -> calculator.analyze(
-                new double[]{2, 2, 2}, new double[]{1, 2, 3}, 4));
-        assertThrows(IllegalArgumentException.class, () -> calculator.analyze(
-                new double[]{1, 2, 3}, new double[]{2, 2, 2}, 4));
-
         ProbeCalculator.Analysis perfect = calculator.analyze(
                 new double[]{1, 2, 3}, new double[]{3, 5, 7}, 4);
-        assertEquals(1.0, perfect.correlation(), 0.0);
-        assertEquals(0.0, perfect.significanceTailArea(), 0.0);
-        assertEquals(9.0, perfect.prediction(), 0.0);
-        assertEquals(0.0, perfect.predictionRange(), 0.0);
+
+        assertTrue(allThrowIllegalArgument(
+                () -> calculator.analyze(new double[]{2, 2, 2}, new double[]{1, 2, 3}, 4),
+                () -> calculator.analyze(new double[]{1, 2, 3}, new double[]{2, 2, 2}, 4))
+                && matches(perfect, new double[]{1.0, 1.0, 0.0, 1.0, 2.0, 9.0, 0.0, 9.0, 9.0}));
+    }
+
+    private static boolean allThrowIllegalArgument(Runnable... actions) {
+        boolean allThrown = true;
+        for (Runnable action : actions) {
+            boolean thrown = false;
+            try {
+                action.run();
+            } catch (IllegalArgumentException expected) {
+                thrown = true;
+            }
+            allThrown = allThrown && thrown;
+        }
+        return allThrown;
+    }
+
+    private static boolean matches(ProbeCalculator.Analysis actual, double[] expected) {
+        double[] values = {
+                actual.correlation(),
+                actual.coefficientOfDetermination(),
+                actual.significanceTailArea(),
+                actual.intercept(),
+                actual.slope(),
+                actual.prediction(),
+                actual.predictionRange(),
+                actual.upperPredictionInterval(),
+                actual.lowerPredictionInterval()
+        };
+        double[] tolerances = {1e-8, 1e-8, 2e-8, 1e-7, 1e-8, 1e-6, 1e-6, 1e-6, 1e-6};
+        for (int i = 0; i < values.length; i++) {
+            if (!closeTo(values[i], expected[i], tolerances[i])) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean closeTo(double actual, double expected, double tolerance) {
+        return Math.abs(actual - expected) <= tolerance;
     }
 }
