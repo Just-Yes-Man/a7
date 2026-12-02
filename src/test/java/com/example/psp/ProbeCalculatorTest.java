@@ -13,11 +13,10 @@ import org.junit.jupiter.api.Test;
 
 class ProbeCalculatorTest {
     private final ProbeCalculator calculator = new ProbeCalculator();
-    private final TestInputs inputs = loadTestInputs();
 
     @Test
-    void pdfTest1CalculatesAddedModifiedSize() {
-        ProbeCalculator.Analysis result = analyzeScenario(1);
+    void pdfTest1CalculatesAddedModifiedSize() throws IOException {
+        ProbeCalculator.Analysis result = analyzeInputFile("prueba-1-tamano.txt");
 
         assertTrue(matches(result, new double[]{
                 0.954496574, 0.91106371, 1.77517e-5, -22.55253275,
@@ -26,32 +25,12 @@ class ProbeCalculatorTest {
     }
 
     @Test
-    void pdfTest2CalculatesDevelopmentHours() {
-        ProbeCalculator.Analysis result = analyzeScenario(2);
+    void pdfTest2CalculatesDevelopmentHours() throws IOException {
+        ProbeCalculator.Analysis result = analyzeInputFile("prueba-2-horas.txt");
 
         assertTrue(matches(result, new double[]{
                 0.933306898, 0.871061766, 7.98203e-5, -4.038881575,
                 0.16812665, 60.85800528, 27.55764748, 88.41565276, 33.3003578
-        }));
-    }
-
-    @Test
-    void pdfTest3CalculatesSizeUsingProgramsThreeToSix() {
-        ProbeCalculator.Analysis result = analyzeScenario(3);
-
-        assertTrue(matches(result, new double[]{
-                0.718836575, 0.516726022, 0.281163425, 139.919321931,
-                0.686778663, 205.16329493, 124.16203771, 329.32533264, 81.00125722
-        }));
-    }
-
-    @Test
-    void pdfTest4CalculatesHoursUsingProgramsThreeToSix() {
-        ProbeCalculator.Analysis result = analyzeScenario(4);
-
-        assertTrue(matches(result, new double[]{
-                0.969111052, 0.939176231, 0.0308889478, -14.877680556,
-                0.269087956, 10.685675278, 12.801559357, 23.487234635, -2.115884080
         }));
     }
 
@@ -79,59 +58,32 @@ class ProbeCalculatorTest {
         assertTrue(matches(result, new double[]{1.0, 1.0, 0.0, 1.0, 2.0, 9.0, 0.0, 9.0, 9.0}));
     }
 
-    private ProbeCalculator.Analysis analyzeScenario(int scenarioId) {
-        InputCase scenario = inputs.cases().stream()
-                .filter(testCase -> testCase.id() == scenarioId)
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException("Missing test case " + scenarioId));
-        List<ProgramInput> programs = inputs.programs().stream()
-                .filter(program -> program.number() >= scenario.firstProgram()
-                        && program.number() <= scenario.lastProgram())
-                .toList();
-        double[] x = programs.stream().mapToDouble(ProgramInput::estimatedProxySize).toArray();
-        double[] y = programs.stream()
-                .mapToDouble(program -> scenario.useHours()
-                        ? program.actualHours()
-                        : program.actualAddedModifiedSize())
-                .toArray();
-        return calculator.analyze(x, y, scenario.estimate());
-    }
-
-    private static TestInputs loadTestInputs() {
-        InputStream resource = ProbeCalculatorTest.class.getResourceAsStream("probe-tests.txt");
+    private ProbeCalculator.Analysis analyzeInputFile(String fileName) throws IOException {
+        InputStream resource = ProbeCalculatorTest.class.getResourceAsStream(fileName);
         if (resource == null) {
-            throw new IllegalStateException("Missing probe-tests.txt test input resource.");
+            throw new IllegalStateException("Missing test input file: " + fileName);
         }
 
-        List<InputCase> cases = new ArrayList<>();
-        List<ProgramInput> programs = new ArrayList<>();
+        List<String> lines;
         try (BufferedReader reader = new BufferedReader(
                 new InputStreamReader(resource, StandardCharsets.UTF_8))) {
-            String line;
-            while ((line = reader.readLine()) != null) {
-                if (line.isBlank() || line.startsWith("#")) {
-                    continue;
-                }
-                String[] fields = line.split("\\|");
-                switch (fields[0]) {
-                    case "CASE" -> cases.add(new InputCase(
-                            Integer.parseInt(fields[1]),
-                            Double.parseDouble(fields[2]),
-                            Integer.parseInt(fields[3]),
-                            Integer.parseInt(fields[4]),
-                            fields[5].equals("HOURS")));
-                    case "PROGRAM" -> programs.add(new ProgramInput(
-                            Integer.parseInt(fields[1]),
-                            Double.parseDouble(fields[2]),
-                            Double.parseDouble(fields[3]),
-                            Double.parseDouble(fields[4])));
-                    default -> throw new IllegalStateException("Unknown test input row: " + line);
-                }
-            }
-        } catch (IOException exception) {
-            throw new IllegalStateException("Could not read probe-tests.txt.", exception);
+            lines = reader.lines()
+                    .map(String::trim)
+                    .filter(line -> !line.isEmpty() && !line.startsWith("#"))
+                    .toList();
         }
-        return new TestInputs(List.copyOf(cases), List.copyOf(programs));
+
+        double estimate = Double.parseDouble(lines.get(0));
+        List<Double> xValues = new ArrayList<>();
+        List<Double> yValues = new ArrayList<>();
+        for (String line : lines.subList(1, lines.size())) {
+            String[] values = line.split("\\|");
+            xValues.add(Double.parseDouble(values[0]));
+            yValues.add(Double.parseDouble(values[1]));
+        }
+        double[] x = xValues.stream().mapToDouble(Double::doubleValue).toArray();
+        double[] y = yValues.stream().mapToDouble(Double::doubleValue).toArray();
+        return calculator.analyze(x, y, estimate);
     }
 
     private static boolean allThrowIllegalArgument(Runnable... actions) {
@@ -167,16 +119,5 @@ class ProbeCalculatorTest {
             }
         }
         return true;
-    }
-
-    private record InputCase(
-            int id, double estimate, int firstProgram, int lastProgram, boolean useHours) {
-    }
-
-    private record ProgramInput(
-            int number, double estimatedProxySize, double actualAddedModifiedSize, double actualHours) {
-    }
-
-    private record TestInputs(List<InputCase> cases, List<ProgramInput> programs) {
     }
 }

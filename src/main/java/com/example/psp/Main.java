@@ -15,19 +15,12 @@ public class Main {
 
     public static void main(String[] args) {
         ProbeCalculator calculator = new ProbeCalculator();
-        double[] estimatedProgramsThreeToSix = {99, 150, 128, 302};
-        double[] actualSizesProgramsThreeToSix = {132, 272, 291, 331};
-        double[] actualHoursProgramsThreeToSix = {6.5, 22.4, 28.4, 65.9};
 
-        System.out.println("PSP Programa 7 - PROBE (estimación para programa 7: 386 LOC)");
+        System.out.println("PSP Programa 7 - PROBE (estimación para programa 11: 386 LOC)");
         printAnalysis("Prueba 1 - tamaño real", calculator.analyze(
                 ESTIMATED_PROXY_SIZE, ACTUAL_ADDED_MODIFIED_SIZE, 386));
         printAnalysis("Prueba 2 - horas reales", calculator.analyze(
                 ESTIMATED_PROXY_SIZE, ACTUAL_DEVELOPMENT_HOURS, 386));
-        printAnalysis("Prueba 3 - tamaño, programas 3-6", calculator.analyze(
-                estimatedProgramsThreeToSix, actualSizesProgramsThreeToSix, 95));
-        printAnalysis("Prueba 4 - horas, programas 3-6", calculator.analyze(
-                estimatedProgramsThreeToSix, actualHoursProgramsThreeToSix, 95));
     }
 
     private static void printAnalysis(String title, ProbeCalculator.Analysis analysis) {

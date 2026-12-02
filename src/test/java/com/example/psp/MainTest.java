@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 class MainTest {
     @Test
-    void printsAllFourAssignmentScenarios() {
+    void printsOnlyTheTwoDefinedPdfScenarios() {
         new Main();
         PrintStream originalOut = System.out;
         ByteArrayOutputStream output = new ByteArrayOutputStream();
@@ -23,7 +23,7 @@ class MainTest {
         String text = output.toString(StandardCharsets.UTF_8);
         assertTrue(text.contains("Prueba 1 - tamaño real")
                 && text.contains("Prueba 2 - horas reales")
-                && text.contains("Prueba 3 - tamaño, programas 3-6")
-                && text.contains("Prueba 4 - horas, programas 3-6"));
+                && !text.contains("Prueba 3")
+                && !text.contains("Prueba 4"));
     }
 }
