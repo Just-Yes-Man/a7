@@ -15,7 +15,8 @@ node {
         }
 
         stage('Deliver') {
-            sh 'mvn -B -ntp exec:java -Dexec.mainClass=com.example.psp.Main'
+            sh 'mvn -B -ntp compile exec:java -Dexec.mainClass=com.example.psp.Main -Dexec.args="src/test/resources/com/example/psp/prueba-1-tamano.txt"'
+            sh 'mvn -B -ntp compile exec:java -Dexec.mainClass=com.example.psp.Main -Dexec.args="src/test/resources/com/example/psp/prueba-2-horas.txt"'
         }
     } finally {
         archiveArtifacts artifacts: 'target/site/jacoco/**, target/*.jar',

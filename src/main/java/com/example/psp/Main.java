@@ -1,30 +1,43 @@
 package com.example.psp;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 public class Main {
-    private static final double[] ESTIMATED_PROXY_SIZE = {
-            130, 650, 99, 150, 128, 302, 95, 945, 368, 961
-    };
-    private static final double[] ACTUAL_ADDED_MODIFIED_SIZE = {
-            186, 699, 132, 272, 291, 331, 199, 1890, 788, 1601
-    };
-    private static final double[] ACTUAL_DEVELOPMENT_HOURS = {
-            15.0, 69.9, 6.5, 22.4, 28.4, 65.9, 19.4, 198.7, 38.8, 138.2
-    };
+    public static void main(String[] args) throws IOException {
+        if (args.length != 1) {
+            throw new IllegalArgumentException(
+                    "Uso: Main <archivo.txt> (estimacion en la primera linea, luego x|y por linea)");
+        }
 
-    public static void main(String[] args) {
-        ProbeCalculator calculator = new ProbeCalculator();
+        Path inputFile = Path.of(args[0]);
+        List<String> dataLines = Files.readAllLines(inputFile, StandardCharsets.UTF_8).stream()
+                .map(String::trim)
+                .filter(line -> !line.isEmpty() && !line.startsWith("#"))
+                .toList();
+        double estimate = Double.parseDouble(dataLines.get(0));
+        List<Double> xValues = new ArrayList<>();
+        List<Double> yValues = new ArrayList<>();
+        for (String line : dataLines.subList(1, dataLines.size())) {
+            String[] values = line.split("\\|");
+            xValues.add(Double.parseDouble(values[0]));
+            yValues.add(Double.parseDouble(values[1]));
+        }
 
-        System.out.println("PSP Programa 7 - PROBE (estimación para programa 11: 386 LOC)");
-        printAnalysis("Prueba 1 - tamaño real", calculator.analyze(
-                ESTIMATED_PROXY_SIZE, ACTUAL_ADDED_MODIFIED_SIZE, 386));
-        printAnalysis("Prueba 2 - horas reales", calculator.analyze(
-                ESTIMATED_PROXY_SIZE, ACTUAL_DEVELOPMENT_HOURS, 386));
+        double[] x = xValues.stream().mapToDouble(Double::doubleValue).toArray();
+        double[] y = yValues.stream().mapToDouble(Double::doubleValue).toArray();
+        ProbeCalculator.Analysis analysis = new ProbeCalculator().analyze(x, y, estimate);
+
+        System.out.printf(Locale.ROOT, "Resultado PROBE: %s%n", inputFile.getFileName());
+        printAnalysis(analysis);
     }
 
-    private static void printAnalysis(String title, ProbeCalculator.Analysis analysis) {
-        System.out.printf(Locale.ROOT, "%n%s%n", title);
+    private static void printAnalysis(ProbeCalculator.Analysis analysis) {
         System.out.printf(Locale.ROOT, "r = %.9f, r^2 = %.9f, significancia = %.9g%n",
                 analysis.correlation(),
                 analysis.coefficientOfDetermination(),
