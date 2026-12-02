@@ -1,7 +1,7 @@
-# Estimacion para programa 11 (LOC)
+# (LOC)
 386
 
-# Tamano proxy estimado | tamano realmente anadido y modificado
+# estimado | real
 130|186
 650|699
 99|132

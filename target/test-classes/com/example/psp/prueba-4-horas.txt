@@ -1,0 +1,8 @@
+#(LOC)
+95
+
+#proxy estimado | horas reales 
+100|1.0
+200|1.8
+300|2.5
+400|3.0
