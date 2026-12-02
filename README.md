@@ -39,5 +39,6 @@ El `Jenkinsfile` define tres etapas siguiendo el pipeline de referencia:
 - **Deliver:** ejecuta la aplicación y sus cuatro escenarios con Maven Exec.
 
 Está escrito como Pipeline Scripted, con el checkout dentro de Build para evitar las etapas automáticas de Declarative Pipeline.
+Las cuatro pruebas del enunciado leen sus estimaciones y datos históricos desde `src/test/resources/com/example/psp/probe-tests.txt`. La etapa Test las ejecuta mediante `mvn verify`, publica los resultados JUnit y aplica la barrera de cobertura JaCoCo; no requiere pasos manuales adicionales en Jenkins.
 
 El job `psp-program-7` de Jenkins está conectado a este repositorio y ejecuta el `Jenkinsfile` desde `master`. Los artefactos incluyen el JAR y el informe HTML en `target/site/jacoco/index.html`.
