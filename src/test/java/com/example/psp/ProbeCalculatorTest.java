@@ -35,6 +35,26 @@ class ProbeCalculatorTest {
     }
 
     @Test
+    void pdfTest3CalculatesAddedModifiedSizeFromProgramsThreeToSix() throws IOException {
+        ProbeCalculator.Analysis result = analyzeInputFile("prueba-3-tamano.txt");
+
+        assertTrue(matches(result, new double[]{
+                0.995402446, 0.990826030, 0.00459755365, 42.5, 0.815,
+                119.925, 22.611080379, 142.536080379, 97.313919621
+        }));
+    }
+
+    @Test
+    void pdfTest4CalculatesDevelopmentHoursFromProgramsThreeToSix() throws IOException {
+        ProbeCalculator.Analysis result = analyzeInputFile("prueba-4-horas.txt");
+
+        assertTrue(matches(result, new double[]{
+                0.994915409, 0.989856670, 0.00508459136, 0.4, 0.0067,
+                1.0365, 0.195552185, 1.232052185, 0.840947815
+        }));
+    }
+
+    @Test
     void rejectsInvalidInputsAndConstantData() {
         assertTrue(allThrowIllegalArgument(
                 () -> calculator.analyze(null, new double[]{1, 2, 3}, 1),
